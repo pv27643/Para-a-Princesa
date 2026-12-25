@@ -112,6 +112,8 @@
         const state = await GiftStorage.load();
         const seenKey = user === 'maria' ? 'maria_seen_intro' : 'ivan_seen_intro';
         if (!state || state[seenKey]) return;
+        // O site do primeiro ano já não mostra a mensagem antiga: abre logo tudo.
+        if (!document.getElementById('gift-overlay')) return;
 
         showOverlay();
         const messageStep = document.getElementById('gift-step-message');

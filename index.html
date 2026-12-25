@@ -7,6 +7,8 @@
   <title>Amo-te, Maria ❤️</title>
   <meta name="description" content="O nosso cantinho: dias juntos, datas especiais e memórias." />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="manifest" href="site.webmanifest" />
+  <link rel="apple-touch-icon" href="icone-192.png" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="game.css" />
   <link rel="stylesheet" href="game-text.css" />
@@ -24,6 +26,14 @@
   <meta property="og:description" content="O nosso cantinho: dias juntos, datas especiais e memórias." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="assets/images/IMG_2714.jpg" />
+  <script>
+    // A 26 dez 2026 o site passa sozinho para a versão nova (um-ano.html).
+    (function () {
+      function troca() { if (new Date() >= new Date(2026, 11, 26)) location.replace('um-ano.html' + location.hash); }
+      troca();
+      document.addEventListener('visibilitychange', troca);
+    })();
+  </script>
   <link rel="stylesheet" href="natal.css" />
 </head>
 <body>

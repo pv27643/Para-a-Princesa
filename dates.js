@@ -94,6 +94,15 @@
     let dates = [];
     let DatesStorage = null;
 
+    function faltam(mes, dia) {
+        const agora = new Date();
+        const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+        let alvo = new Date(hoje.getFullYear(), mes - 1, dia);
+        if (alvo < hoje) alvo = new Date(hoje.getFullYear() + 1, mes - 1, dia);
+        const n = Math.round((alvo - hoje) / 864e5);
+        return n === 0 ? 'É hoje!' : n === 1 ? 'É amanhã' : `Faltam ${n} dias`;
+    }
+
     function renderList() {
         const container = document.getElementById('dates-container');
         if (!container) return;
@@ -118,6 +127,11 @@
             descEl.className = 'date-description';
             descEl.textContent = d.description;
             card.appendChild(descEl);
+
+            const whenEl = document.createElement('div');
+            whenEl.className = 'date-when';
+            whenEl.textContent = faltam(Number(mm), Number(dd));
+            if (document.documentElement.classList.contains('um-ano')) card.appendChild(whenEl);
 
             const removeWrap = document.createElement('div');
             removeWrap.className = 'date-remove-wrap';

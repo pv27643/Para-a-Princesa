@@ -8,8 +8,8 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(data.title || 'Amo-te, Maria ❤️', {
             body: data.body || '',
-            icon: 'favicon.svg',
-            badge: 'favicon.svg'
+            icon: 'icone-192.png',
+            badge: 'icone-192.png'
         })
     );
 });
@@ -21,7 +21,7 @@ self.addEventListener('notificationclick', (event) => {
             for (const client of list) {
                 if ('focus' in client) return client.focus();
             }
-            if (clients.openWindow) return clients.openWindow('/');
+            if (clients.openWindow) return clients.openWindow(self.registration.scope);
         })
     );
 });

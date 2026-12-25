@@ -210,13 +210,18 @@
         pendingPhotoRemoved = false;
     }
 
+    // No site novo mostra só os primeiros estados; o resto abre em "Ver mais".
+    const PRINCIPAIS = ['happy', 'loved', 'normal', 'tired', 'sad', 'attention'];
+    let verTodos = !document.documentElement.classList.contains('um-ano');
+
     function renderPicker() {
         const picker = document.getElementById('mood-picker');
         if (!picker) return;
         const myInfo = activeUser ? moods[activeUser] : null;
         const myMood = myInfo ? myInfo.mood_key : null;
         picker.innerHTML = '';
-        MOODS.forEach((m) => {
+        const lista = verTodos ? MOODS : MOODS.filter((m) => PRINCIPAIS.includes(m.key) || m.key === myMood);
+        lista.forEach((m) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'mood-option' + (m.key === myMood ? ' active' : '');
@@ -251,6 +256,19 @@
             if (input) input.focus();
         });
         picker.appendChild(customBtn);
+
+        if (!document.documentElement.classList.contains('um-ano')) return;
+        const mais = document.createElement('button');
+        mais.type = 'button';
+        mais.className = 'mood-mais';
+        mais.setAttribute('aria-expanded', verTodos);
+        mais.textContent = verTodos ? 'Ver menos' : 'Ver mais';
+        mais.addEventListener('click', () => {
+            verTodos = !verTodos;
+            renderPicker();
+            picker.querySelector('.mood-mais').focus({ preventScroll: true });
+        });
+        picker.appendChild(mais);
     }
 
     async function refresh() {
@@ -308,7 +326,8 @@
         const btn = document.getElementById('mood-push-btn');
         if (!activeUser || !window.isSupabaseConfigured || !window.isSupabaseConfigured()) return;
         try {
-            const reg = await navigator.serviceWorker.register('/sw.js');
+            const reg = await navigator.serviceWorker.register('sw.js');
+            await navigator.serviceWorker.ready;
             const permission = await Notification.requestPermission();
             if (permission !== 'granted') {
                 if (btn) btn.textContent = 'Permissão recusada';

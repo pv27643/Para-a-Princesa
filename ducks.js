@@ -279,6 +279,9 @@
 
         widget.addEventListener('contextmenu', (e) => {
             e.preventDefault();
+            // No Android, premir um bocado o ecrã também dispara este evento:
+            // sem esta linha apagava todos os pintainhos sem querer.
+            if (e.pointerType === 'touch') return;
             resetDucks();
         });
     });

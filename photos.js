@@ -150,6 +150,7 @@
     let photos = [];
     let currentIndex = 0;
     let rotateInterval = null;
+    let paradaNaPreferida = false;
 
     function currentPhoto() {
         return photos[currentIndex] || null;
@@ -163,7 +164,7 @@
             const img = document.createElement('img');
             img.src = photo.url;
             img.alt = `Momentos felizes ${idx + 1}`;
-            img.className = 'center-image carousel-image' + (idx === currentIndex ? ' active' : '');
+            img.className = 'center-image carousel-image' + (photo.id === 'preferida' ? ' preferida' : '') + (idx === currentIndex ? ' active' : '');
             img.loading = idx === 0 ? 'eager' : 'lazy';
             img.decoding = 'async';
             carousel.appendChild(img);
@@ -183,7 +184,7 @@
         clearInterval(rotateInterval);
         const pinnedIndex = photos.findIndex((p) => p.pinned);
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (pinnedIndex !== -1 || prefersReduced || photos.length < 2) return;
+        if (paradaNaPreferida || pinnedIndex !== -1 || prefersReduced || photos.length < 2) return;
         rotateInterval = setInterval(() => showIndex(currentIndex + 1), 3000);
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
@@ -196,7 +197,16 @@
 
     async function refresh(PhotoStorage) {
         photos = await PhotoStorage.loadAll();
-        const pinnedIndex = photos.findIndex((p) => p.pinned);
+        // Site do primeiro ano: a fotografia preferida dela abre o carrossel.
+        // No dia 26 fica ela à frente; depois manda a que estiver fixada na galeria.
+        const agora = new Date();
+        const eAno = document.documentElement.classList.contains('um-ano');
+        const doDia = eAno && agora <= new Date(2026, 11, 26, 23, 59, 59);
+        if (eAno) {
+            photos.unshift({ id: 'preferida', url: 'assets/images/natal-2025.jpg', pinned: false });
+        }
+        paradaNaPreferida = doDia;
+        const pinnedIndex = doDia ? 0 : photos.findIndex((p) => p.pinned);
         currentIndex = pinnedIndex !== -1 ? pinnedIndex : (currentIndex < photos.length ? currentIndex : 0);
         renderCarousel();
         startRotation();
@@ -215,7 +225,7 @@
             grid.appendChild(empty);
         }
 
-        photos.forEach((photo) => {
+        photos.filter((p) => p.id !== 'preferida').forEach((photo) => {
             const item = document.createElement('div');
             item.className = 'photo-gallery-item' + (photo.pinned ? ' is-pinned' : '');
 
@@ -350,6 +360,9 @@
             pressTarget.addEventListener('pointerleave', cancelPress);
             pressTarget.addEventListener('contextmenu', (e) => e.preventDefault());
         }
+
+        const openBtn = document.getElementById('open-gallery-btn');
+        if (openBtn) openBtn.addEventListener('click', () => openGallery(PhotoStorage));
 
         const closeBtn = document.getElementById('close-photo-gallery-btn');
         const overlay = document.querySelector('.photo-gallery-overlay');

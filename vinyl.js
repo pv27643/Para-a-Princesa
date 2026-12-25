@@ -156,7 +156,9 @@
         if (!grid) return;
 
         if (vinyls.length === 0) {
-            grid.innerHTML = '<p class="notes-empty">Ainda não há nenhum vinil. Cria o primeiro! 🎵</p>';
+            grid.innerHTML = document.documentElement.classList.contains('um-ano')
+                ? '<div class="gira-discos" aria-hidden="true"><div class="gd-prato"><i></i></div><div class="gd-braco"><i></i></div><b></b></div><p class="notes-empty gd-texto">O prato está à espera do primeiro disco.</p>'
+                : '<p class="notes-empty">Ainda não há nenhum vinil. Cria o primeiro! 🎵</p>';
             return;
         }
 

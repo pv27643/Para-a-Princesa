@@ -9,6 +9,7 @@
     window.addEventListener('love:auth-ready', (e) => {
         activeUser = (e.detail && e.detail.user) || null;
         renderActiveUserPicker();
+        if (NoteStorage) refresh();
     });
 
     // --- Armazenamento local (fallback sem Supabase) ---
@@ -142,7 +143,38 @@
     async function refresh() {
         notes = await NoteStorage.loadAll();
         renderBoard();
+        afixarRenovacao();
     }
+
+    // Quando a Maria diz que sim ao "Renovas por mais um ano?", o sim fica no mural.
+    // Se faltar rede nesse momento, tenta outra vez na próxima visita.
+    const RENOVADO = 'Renovado por mais um ano.';
+    let aAfixar = false;
+    async function afixarRenovacao() {
+        if (window.ENSAIO && !window.ENSAIO_MURAL) return;
+        let quando = null;
+        try {
+            quando = localStorage.getItem('renovadoEm');
+            if (!quando || localStorage.getItem('renovacaoAfixada')) return;
+            if (notes.some((n) => n.author === 'maria' && String(n.text).startsWith(RENOVADO))) {
+                localStorage.setItem('renovacaoAfixada', '1');
+                return;
+            }
+        } catch (_) { return; }
+        if (activeUser !== 'maria' || aAfixar) return;
+        aAfixar = true;
+        const d = new Date(quando);
+        const dia = d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
+        const hora = d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+        await NoteStorage.add('maria', `${RENOVADO} O sim foi dito a ${dia}, às ${hora}.`, '#ffd6e8', -2);
+        notes = await NoteStorage.loadAll();
+        renderBoard();
+        aAfixar = false;
+        if (notes.some((n) => n.author === 'maria' && String(n.text).startsWith(RENOVADO))) {
+            try { localStorage.setItem('renovacaoAfixada', '1'); } catch (_) {}
+        }
+    }
+    window.addEventListener('love:renovou', () => { if (NoteStorage) refresh(); });
 
     document.addEventListener('DOMContentLoaded', () => {
         const section = document.getElementById('notes-section');

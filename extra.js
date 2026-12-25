@@ -222,6 +222,8 @@ document.addEventListener('DOMContentLoaded', function() {
 // Guard: se o botão for removido/ocultado por outro script/CSS, recria e mantém visível
 document.addEventListener('DOMContentLoaded', function () {
   function attachBtnHandlers(btn){
+    if (btn.dataset.pronto) return; // o observer chama isto a cada mudança da página
+    btn.dataset.pronto = '1';
     // limpar onclick legado, se existir
     try { btn.onclick = null; } catch(_) {}
     btn.addEventListener('click', function(e){

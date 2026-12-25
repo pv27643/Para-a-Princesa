@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Amo-te, Maria ❤️</title>
+  <meta name="description" content="O nosso cantinho: dias juntos, datas especiais e memórias." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="manifest" href="site.webmanifest" />
+  <link rel="apple-touch-icon" href="icone-192.png" />
+  <meta name="theme-color" content="#f8c9d4" />
+  <link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="site.css" />
+  <script>
+    // Este é o site novo. Abre a 26 dez 2026; antes disso manda para o de sempre.
+    // Para ensaiar antes: um-ano.html?ensaio
+    window.ENSAIO = new URLSearchParams(location.search).has('ensaio');
+    if (window.ENSAIO || new Date() >= new Date(2026, 11, 26)) document.documentElement.classList.add('um-ano');
+    else location.replace('./');
+  </script>
+  <meta property="og:title" content="Amo-te, Maria ❤️" />
+  <meta property="og:description" content="O nosso cantinho: dias juntos, datas especiais e memórias." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/images/IMG_2714.jpg" />
+</head>
+<body>
+
+  <!-- Ecrã de login (PIN Maria/Ivan) — só aparece depois de o Supabase estar configurado -->
+  <div id="auth-gate" class="auth-gate hidden">
+      <div class="auth-card">
+          <h2 class="auth-title">Quem és tu? ❤️</h2>
+          <div class="auth-users">
+              <button type="button" class="auth-user-btn" data-user="maria">Maria</button>
+              <button type="button" class="auth-user-btn" data-user="ivan">Ivan</button>
+          </div>
+          <div id="auth-pin-row" class="auth-pin-row">
+              <input id="auth-pin-input" class="auth-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" />
+              <button type="button" id="auth-submit-btn" class="auth-submit-btn">Entrar</button>
+          </div>
+          <p id="auth-error" class="auth-error"></p>
+      </div>
+  </div>
+
+  <!-- Container para animação de corações -->
+  <div class="hearts-explosion" id="heartsContainer"></div>
+  
+  <!-- Game Overlay (agora aberto a pedido a partir do botão "Jogo da Memória", já não bloqueia a entrada no site) -->
+  <div id="game-overlay" class="game-overlay">
+      <button id="close-game-btn" class="close-quiz-btn" aria-label="Fechar jogo" onclick="closeMemoryGame()">×</button>
+      <div class="game-content">
+          <div class="game-header">
+              <div class="game-title-main">Junta <span>os pares</span></div>
+              <div class="game-title-sub">para revelar <span>a surpresa</span></div>
+          </div>
+          <div id="game-grid" class="game-grid"></div>
+          <div id="game-win-message" class="game-win-message" hidden>
+              <p>Ganhaste! ❤️</p>
+              <button id="game-win-close" class="game-win-btn" onclick="closeMemoryGame()">Fechar</button>
+          </div>
+      </div>
+  </div>
+
+  <!-- Proposal Overlay -->
+  <div id="proposal-overlay" class="proposal-overlay">
+      <!-- Step 0 -->
+      <div class="proposal-step" id="step-0">
+          <h2 class="proposal-text">Parabéns! Completaste o jogo. ❤️</h2>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="proposal-step" id="step-1">
+          <h2 class="proposal-text">Tenho uma surpresa para ti! 🎁</h2>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="proposal-step" id="step-2">
+           <!-- Grid Background (Simple version) -->
+           <div class="bg-grid">
+               <!-- Some placeholder images or repeat same images -->
+           </div>
+           
+           <h2 class="proposal-text">Queres ser a minha Valentine?</h2>
+           <img loading="lazy" src="assets/images/sad_hamster.png" alt="Sad Hamster" class="proposal-image">
+           
+           <div class="proposal-buttons">
+               <button class="btn-yes" onclick="handleYes()">Sim, eu quero! 🥰</button>
+               <button id="btn-no" class="btn-no">Não, não quero 😢</button>
+           </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="proposal-step" id="step-3">
+          <h2 class="proposal-text">Obrigado por aceitares, Amo-te! 💕</h2>
+          <img loading="lazy" src="assets/images/hamster_jumping.gif" alt="Happy Hamster" class="proposal-image">
+          
+          <button id="reveal-site-btn" class="quiz-btn primary" style="display: none; transition: opacity 1s;" onclick="revealSite()">
+            Ver o nosso Site ❤️
+          </button>
+      </div>
+  </div>
+
+  <noscript><div style="background:#fff3f7;border:2px solid #ff6f91;padding:10px;border-radius:8px;max-width:400px;margin:10px auto;font-family:Arial,sans-serif;">Este site funciona melhor com JavaScript ativo ❤️</div></noscript>
+    <!-- O laço: um só desenho, usado no embrulho e na fotografia -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="cetim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#e8304c"/><stop offset=".35" stop-color="#c4102f"/><stop offset=".6" stop-color="#dd2744"/><stop offset="1" stop-color="#8e0a21"/>
+      </linearGradient>
+      <linearGradient id="cetim-ponta" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8e0a21"/><stop offset=".3" stop-color="#d11a38"/><stop offset="1" stop-color="#b20d29"/>
+      </linearGradient>
+      <linearGradient id="cetim-no" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#9d0c25"/><stop offset=".45" stop-color="#ec3f59"/><stop offset="1" stop-color="#9d0c25"/>
+      </linearGradient>
+    </defs>
+    <symbol id="laco-ponta" viewBox="0 0 240 190" overflow="visible">
+      <path d="M108 70C102 104 84 138 54 172l24-3 13 19c25-34 38-74 40-116Z" fill="url(#cetim-ponta)"/>
+      <path d="M113 78c-6 34-20 66-41 92" fill="none" stroke="#7d081c" stroke-width="1.5" opacity=".5"/>
+    </symbol>
+    <symbol id="laco-asa" viewBox="0 0 240 190" overflow="visible">
+      <path d="M116 58C96 26 58 2 28 8 4 13 2 44 6 72c4 30 24 38 50 30 26-8 46-20 60-32Z" fill="url(#cetim)"/>
+      <path d="M112 61C88 42 58 32 40 36 26 39 24 56 28 70c3 12 14 13 28 9 20-5 40-11 56-16Z" fill="#7d081c"/>
+      <path d="M112 61C92 47 66 38 48 40c-9 1-10 12-8 20 16-6 44-4 72 1Z" fill="#a80f29"/>
+      <path d="M110 55C92 34 66 18 42 17M108 74c-16 11-34 19-52 22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".28"/>
+    </symbol>
+    <symbol id="laco-no" viewBox="0 0 240 190" overflow="visible">
+      <path d="M104 46c8-5 24-5 32 0 5 12 5 26 0 38-8 5-24 5-32 0-5-12-5-26 0-38Z" fill="url(#cetim-no)"/>
+      <path d="M111 49c-3 11-3 21 0 32M128 48c4 11 4 23 1 34" fill="none" stroke="#7d081c" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+    </symbol>
+    <symbol id="laco" viewBox="0 0 240 190" overflow="visible">
+      <use href="#laco-ponta" width="240" height="190"/><use href="#laco-ponta" width="240" height="190" transform="matrix(-1 0 0 1 240 0)"/>
+      <use href="#laco-asa" width="240" height="190"/><use href="#laco-asa" width="240" height="190" transform="matrix(-1 0 0 1 240 0)"/>
+      <use href="#laco-no" width="240" height="190"/>
+    </symbol>
+  </svg>
+
+  <!-- O embrulho: no dia 26 é preciso puxar o laço para entrar -->
+  <div id="embrulho" class="embrulho" hidden>
+    <div class="papel papel-e"></div><div class="papel papel-d"></div>
+    <div class="fita fita-v"></div><div class="fita fita-h"></div>
+    <button type="button" id="puxar" class="embrulho-laco" aria-label="Puxar o laço e abrir">
+      <svg viewBox="0 0 240 190" aria-hidden="true">
+        <g class="p-e"><use href="#laco-ponta" width="240" height="190"/></g>
+        <g class="p-d"><use href="#laco-ponta" width="240" height="190" transform="matrix(-1 0 0 1 240 0)"/></g>
+        <g class="a-e"><use href="#laco-asa" width="240" height="190"/></g>
+        <g class="a-d"><use href="#laco-asa" width="240" height="190" transform="matrix(-1 0 0 1 240 0)"/></g>
+        <g class="no"><use href="#laco-no" width="240" height="190"/></g>
+      </svg>
+    </button>
+    <div class="etiqueta"><strong>Para a Princesa</strong><span>Puxa o laço</span></div>
+  </div>
+
+  <main>
+    <!-- ================= NÓS ================= -->
+    <section class="painel" id="nos" role="tabpanel" aria-labelledby="tab-nos">
+      <header class="abertura">
+        <div class="abertura-fita" aria-hidden="true"></div>
+        <div class="retrato">
+          <div class="carousel" role="region" aria-label="Carrossel de fotos" id="dynamic-carousel">
+            <!-- imagens serão inseridas por script -->
+          </div>
+          <!-- Camada transparente só para apanhar o gesto de premir 3s; fica fora do
+               #dynamic-carousel porque este é limpo (innerHTML) a cada refresh -->
+          <div id="carousel-press-target" class="carousel-press-target" aria-hidden="true">
+            <svg id="carousel-press-ring" class="carousel-press-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" /></svg>
+          </div>
+          <svg class="retrato-laco" viewBox="0 0 240 190" aria-hidden="true"><use href="#laco"/></svg>
+        </div>
+        <h1><span id="days">00</span> dias juntos</h1>
+        <p class="relogio" role="timer" aria-live="off"><span id="hours">00</span> h <span id="minutes">00</span> min <span id="seconds">00</span> s</p>
+        <p class="desde-sim so-ano" id="desde-sim"></p>
+        <div class="abertura-botoes">
+          <button type="button" id="open-gallery-btn" class="btn">Ver a galeria</button>
+          <button type="button" id="open-game-btn" class="btn btn-claro">Jogo da memória</button>
+        </div>
+        <p class="photo-hint" id="photo-sync-hint"></p>
+      </header>
+
+      <!-- A porta: só abre com o código que vem no museu impresso (bilhete.html) -->
+      <section class="porta-fechada so-ano" aria-labelledby="porta-titulo">
+        <div class="porta-desenho" aria-hidden="true"><i></i><i></i></div>
+        <h2 id="porta-titulo">Esta porta só abre com bilhete</h2>
+        <p>O teu está a caminho.</p>
+        <a class="btn btn-porta" id="porta-link" href="bilhete.html">Já tenho bilhete</a>
+      </section>
+
+      <section class="renovacao so-ano" aria-label="Renovação">
+        <div id="renovar" class="renovar">
+          <div id="renovar-pergunta">
+            <h2>Renovas por mais um ano?</h2>
+            <div class="abertura-botoes">
+              <button type="button" id="renovar-sim" class="btn">Sim</button>
+              <button type="button" id="renovar-nao" class="btn btn-claro">Não</button>
+            </div>
+          </div>
+          <div id="renovar-feito" hidden>
+            <h2 tabindex="-1">Renovado até 26 de dezembro de 2027</h2>
+            <p>Não aceitamos devoluções. O teu sim fica no mural.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="special-dates">
+        <h2>Datas que faço questão de lembrar</h2>
+    <!-- Só aparece em modo de teste, sem login real (sem Supabase configurado) -->
+    <div id="dates-user-picker" class="booking-user-picker" hidden>
+        <span>A agir como:</span>
+        <button type="button" data-user="maria">Maria</button>
+        <button type="button" data-user="ivan">Ivan</button>
+    </div>
+
+    <div id="dates-container" class="dates-container">
+      <!-- Cartões desenhados por dates.js, ordenados por dia/mês -->
+    </div>
+
+    <div class="dates-form-wrap">
+        <button type="button" id="dates-open-form-btn" class="mood-push-btn">Adicionar data</button>
+
+        <div id="dates-form" class="vinyl-form vinyl-form-collapsed dates-form">
+            <label class="vinyl-field-label">Dia
+                <input type="date" id="dates-day-input" class="vinyl-month-input" />
+            </label>
+            <label class="vinyl-field-label">O que se celebra
+                <input type="text" id="dates-desc-input" class="vinyl-month-input" placeholder="Ex: Aniversário de namoro" maxlength="120" />
+            </label>
+            <div class="vinyl-form-actions">
+                <button type="button" id="dates-add-btn" class="booking-propose-btn">Guardar</button>
+                <button type="button" id="dates-cancel-btn" class="board-action-btn">Cancelar</button>
+            </div>
+        </div>
+        <p id="dates-error" class="booking-error"></p>
+    </div>
+
+      </section>
+
+      <section class="envelope-sec so-ano" aria-labelledby="envelope-titulo">
+        <button type="button" id="envelope" class="envelope" aria-label="Espreitar o envelope"><span class="env-aba"></span><span class="env-lacre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5 15 2.5 11.6 2.5 8.2 2.5 5.500 4.600 3.500 7.100 3.500c2 0 3.800 1.100 4.900 3 1.100-1.900 2.900-3 4.900-3 2.500 0 4.600 2 4.600 4.700 0 3.400-2.500 6.800-9.500 12.300Z"/></svg></span></button>
+        <h2 id="envelope-titulo">Abre a 14 de fevereiro</h2>
+        <p id="envelope-dias"></p>
+        <p id="envelope-nao" class="envelope-nao" role="status"></p>
+      </section>
+
+      <section class="pintainhos">
+    <div class="duck-calendar" aria-label="Calendário dos pintainhos">
+      <h3>Calendário dos pintainhos</h3>
+      <div class="duck-cal-header" role="group" aria-label="Navegação do calendário">
+        <button type="button" class="duck-cal-btn" id="duck-cal-prev" aria-label="Mês anterior">‹</button>
+        <div id="duck-cal-title" class="duck-cal-title" aria-live="polite"></div>
+        <button type="button" class="duck-cal-btn" id="duck-cal-next" aria-label="Mês seguinte">›</button>
+      </div>
+      <div class="duck-cal-weekdays" aria-hidden="true">
+        <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span>
+      </div>
+      <div id="duck-cal-grid" class="duck-cal-grid" role="grid" aria-label="Dias com pintainhos"></div>
+      <div class="duck-cal-legend"><span class="duck-cal-dot" aria-hidden="true"></span> Quantos pintainhos por dia</div>
+    </div>
+      </section>
+
+      <section class="digital-gift">
+        <div id="digital-gift-btn" class="digital-gift-title clickable-title" role="button" tabindex="0">Amo-te Muito Marta/Maria❤️</div>
+        <button type="button" id="embrulhar" class="link so-ano">Embrulhar outra vez</button>
+      </section>
+    </section>
+
+    <!-- ================= HOJE ================= -->
+    <section class="painel" id="hoje" role="tabpanel" aria-labelledby="tab-hoje" hidden>
+    <div id="mood-section" class="mood-section">
+        <h2 class="mood-title">O nosso estado</h2>
+        <p class="mood-subtitle">Digam como se sentem — feliz, triste, precisam de atenção ou de espaço, o que for.</p>
+
+        <!-- Só aparece em modo de teste, sem login real (sem Supabase configurado) -->
+        <div id="mood-user-picker" class="booking-user-picker" hidden>
+            <span>A agir como:</span>
+            <button type="button" data-user="maria">Maria</button>
+            <button type="button" data-user="ivan">Ivan</button>
+        </div>
+
+        <div class="mood-cards">
+            <div class="mood-card">
+                <img id="mood-photo-maria" class="mood-card-photo hidden-step" alt="Foto do estado de Maria" />
+                <span id="mood-emoji-maria" class="mood-card-emoji">❔</span>
+                <span class="mood-card-name">Maria</span>
+                <span id="mood-label-maria" class="mood-card-label">Ainda não disse</span>
+                <span id="mood-ago-maria" class="mood-card-ago"></span>
+            </div>
+            <div class="mood-card">
+                <img id="mood-photo-ivan" class="mood-card-photo hidden-step" alt="Foto do estado de Ivan" />
+                <span id="mood-emoji-ivan" class="mood-card-emoji">❔</span>
+                <span class="mood-card-name">Ivan</span>
+                <span id="mood-label-ivan" class="mood-card-label">Ainda não disse</span>
+                <span id="mood-ago-ivan" class="mood-card-ago"></span>
+            </div>
+        </div>
+
+        <p class="mood-picker-label">Como estás agora?</p>
+        <div id="mood-picker" class="mood-picker"></div>
+
+        <div id="mood-custom-row" class="mood-custom-row hidden-step">
+            <input type="text" id="mood-custom-emoji-input" class="mood-custom-emoji-input" placeholder="😀" maxlength="8" />
+            <input type="text" id="mood-custom-input" class="mood-custom-input" placeholder="Escreve o teu estado..." maxlength="60" />
+            <div id="mood-custom-photo-picker" class="mood-custom-photo-picker">
+                <button type="button" id="mood-custom-photo-btn" class="mood-custom-photo-btn" aria-label="Adicionar foto" title="Adicionar foto">📷</button>
+                <input type="file" id="mood-custom-photo-input" accept="image/*" hidden />
+                <div id="mood-custom-photo-preview-wrap" class="mood-custom-photo-preview-wrap hidden-step">
+                    <img id="mood-custom-photo-preview" class="mood-custom-photo-preview" alt="Pré-visualização da foto" />
+                    <button type="button" id="mood-custom-photo-remove-btn" class="mood-custom-photo-remove-btn" aria-label="Remover foto" title="Remover foto">✕</button>
+                </div>
+            </div>
+            <button type="button" id="mood-custom-save-btn" class="booking-propose-btn">Guardar</button>
+            <button type="button" id="mood-custom-cancel-btn" class="vinyl-remove-no-btn">Cancelar</button>
+        </div>
+
+        <button type="button" id="mood-push-btn" class="mood-push-btn" disabled>Ativar notificações</button>
+        <p class="mood-push-hint">No iPhone: adiciona o site ao ecrã principal (Partilhar → Adicionar ao Ecrã Principal) e abre a partir daí para as notificações funcionarem.</p>
+
+        <p class="booking-hint" id="mood-sync-hint"></p>
+    </div>
+
+    <div id="notes-section" class="notes-section">
+        <h2 class="notes-title">Mural de post-its</h2>
+        <p class="notes-subtitle">Escrevam frases um para o outro e afixem no mural.</p>
+
+        <!-- Só aparece em modo de teste, sem login real (sem Supabase configurado) -->
+        <div id="notes-user-picker" class="booking-user-picker" hidden>
+            <span>A agir como:</span>
+            <button type="button" data-user="maria">Maria</button>
+            <button type="button" data-user="ivan">Ivan</button>
+        </div>
+
+        <div class="notes-form">
+            <textarea id="notes-text-input" class="notes-text-input" placeholder="Escreve a tua frase..." maxlength="140" rows="2"></textarea>
+            <div id="notes-color-picker" class="notes-color-picker">
+                <button type="button" class="notes-color active" data-color="#fff6a3" style="background:#fff6a3" aria-label="Amarelo"></button>
+                <button type="button" class="notes-color" data-color="#ffd6e8" style="background:#ffd6e8" aria-label="Rosa"></button>
+                <button type="button" class="notes-color" data-color="#c8e8ff" style="background:#c8e8ff" aria-label="Azul"></button>
+                <button type="button" class="notes-color" data-color="#d4f5d4" style="background:#d4f5d4" aria-label="Verde"></button>
+                <button type="button" class="notes-color" data-color="#e6d9ff" style="background:#e6d9ff" aria-label="Lilás"></button>
+            </div>
+            <button type="button" id="notes-add-btn" class="booking-propose-btn">Afixar</button>
+        </div>
+        <p id="notes-error" class="booking-error"></p>
+
+        <div id="notes-board" class="notes-board"></div>
+
+        <p class="booking-hint" id="notes-sync-hint"></p>
+    </div>
+
+    <div id="board-section" class="board-section">
+        <h2 class="board-title">O nosso quadro</h2>
+        <p class="board-subtitle">Desenhem um para o outro.</p>
+
+        <div class="board-toolbar">
+            <div class="board-colors" id="board-colors">
+                <button type="button" class="board-color active" data-color="#c2185b" style="background:#c2185b" aria-label="Rosa"></button>
+                <button type="button" class="board-color" data-color="#1a1a1a" style="background:#1a1a1a" aria-label="Preto"></button>
+                <button type="button" class="board-color" data-color="#ff8fa3" style="background:#ff8fa3" aria-label="Rosa claro"></button>
+                <button type="button" class="board-color" data-color="#4361ee" style="background:#4361ee" aria-label="Azul"></button>
+                <button type="button" class="board-color" data-color="#2a9d8f" style="background:#2a9d8f" aria-label="Verde"></button>
+                <button type="button" class="board-color" data-color="#9b5de5" style="background:#9b5de5" aria-label="Roxo"></button>
+                <button type="button" class="board-color" data-color="#f3722c" style="background:#f3722c" aria-label="Laranja"></button>
+                <button type="button" class="board-color" data-color="#f9c74f" style="background:#f9c74f" aria-label="Amarelo"></button>
+                <button type="button" class="board-color" data-color="#e63946" style="background:#e63946" aria-label="Vermelho"></button>
+                <button type="button" id="board-color-more-btn" class="board-color-more" aria-haspopup="true" aria-expanded="false" aria-label="Mais cores" title="Mais cores">🎨</button>
+            </div>
+            <button type="button" id="board-eraser-btn" class="board-action-btn" aria-pressed="false">Borracha</button>
+            <button type="button" id="board-new-btn" class="board-new-btn" aria-label="Novo quadro" title="Começar um quadro novo">+</button>
+        </div>
+
+        <!-- Painel com muitas mais cores, aberto pelo botão 🎨 -->
+        <div id="board-color-panel" class="board-color-panel hidden" role="dialog" aria-label="Escolher mais cores">
+            <div class="board-color-grid" id="board-color-grid"></div>
+            <div class="board-color-hex-row">
+                <input type="text" id="board-color-hex-input" class="board-color-hex-input" placeholder="#ff66aa" maxlength="7" inputmode="text" />
+                <button type="button" id="board-color-hex-apply" class="board-action-btn">Usar</button>
+            </div>
+        </div>
+
+        <div id="board-canvas-wrap" class="board-canvas-wrap">
+            <canvas id="board-canvas" class="board-canvas" width="800" height="600"></canvas>
+            <div class="board-tap-hint">Toca para desenhar</div>
+        </div>
+
+        <!-- Navegação entre quadros: esquerda = mais antigos, direita = mais recentes.
+             Dá para arrastar aqui (fora da área de desenho) ou usar as setas. -->
+        <div id="board-nav" class="board-nav">
+            <button type="button" id="board-nav-prev" class="board-nav-btn" aria-label="Quadro anterior (mais antigo)">‹</button>
+            <span id="board-nav-indicator" class="board-nav-indicator">1 / 1</span>
+            <button type="button" id="board-nav-next" class="board-nav-btn" aria-label="Quadro seguinte (mais recente)">›</button>
+        </div>
+
+        <p class="board-hint" id="board-sync-hint"></p>
+    </div>
+
+    </section>
+
+    <!-- ================= PLANOS ================= -->
+    <section class="painel" id="planos" role="tabpanel" aria-labelledby="tab-planos" hidden>
+    <div id="booking-section" class="booking-section">
+        <h2 class="booking-title">Reservar um dia</h2>
+        <p class="booking-subtitle">Um propõe uma data, o outro aceita ou recusa.</p>
+
+        <!-- Só aparece em modo de teste, sem login real (sem Supabase configurado) -->
+        <div id="booking-user-picker" class="booking-user-picker" hidden>
+            <span>A agir como:</span>
+            <button type="button" data-user="maria">Maria</button>
+            <button type="button" data-user="ivan">Ivan</button>
+        </div>
+
+        <div class="booking-form">
+            <input type="date" id="booking-date-input" class="booking-date-input" />
+            <input type="text" id="booking-note-input" class="booking-note-input" placeholder="Nota (opcional): jantar fora?" maxlength="120" />
+            <button type="button" id="booking-propose-btn" class="booking-propose-btn">Propor</button>
+        </div>
+        <p id="booking-error" class="booking-error"></p>
+
+        <div id="booking-list" class="booking-list"></div>
+        <p class="booking-hint" id="booking-sync-hint"></p>
+    </div>
+
+    <div id="points-section" class="points-section">
+        <h2 class="points-title">Pontos e trocas</h2>
+        <p class="points-subtitle">Entrar no site dá 1 ponto por dia (5 em datas especiais). Dá pontos um ao outro por gestos bonitos, e troca-os pelo que quiserem.</p>
+
+        <!-- Só aparece em modo de teste, sem login real (sem Supabase configurado) -->
+        <div id="points-user-picker" class="booking-user-picker" hidden>
+            <span>A agir como:</span>
+            <button type="button" data-user="maria">Maria</button>
+            <button type="button" data-user="ivan">Ivan</button>
+        </div>
+
+        <div class="points-scoreboard">
+            <div class="points-score-card">
+                <div id="points-avatar-maria" class="points-avatar" role="button" tabindex="0" aria-label="Mudar foto da Maria">👩</div>
+                <span class="points-score-name">Maria</span>
+                <span id="points-total-maria" class="points-score-total">0</span>
+            </div>
+            <div class="points-score-card">
+                <div id="points-avatar-ivan" class="points-avatar" role="button" tabindex="0" aria-label="Mudar foto do Ivan">🧑</div>
+                <span class="points-score-name">Ivan</span>
+                <span id="points-total-ivan" class="points-score-total">0</span>
+            </div>
+            <input type="file" id="points-avatar-input" accept="image/*" hidden />
+        </div>
+
+        <div class="points-form">
+            <input type="text" id="points-reason-input" class="points-reason-input" placeholder="Motivo: fez o jantar, foi fofo(a)..." maxlength="120" />
+            <input type="number" id="points-amount-input" class="points-amount-input" value="1" min="1" max="99" />
+            <select id="points-target-select" class="points-target-select">
+                <option value="">Para quem?</option>
+                <option value="maria">Maria</option>
+                <option value="ivan">Ivan</option>
+            </select>
+            <button type="button" id="points-award-btn" class="booking-propose-btn">Atribuir</button>
+        </div>
+        <p id="points-error" class="booking-error"></p>
+
+        <div id="points-history" class="points-history"></div>
+
+        <div class="trades-block">
+            <h3 class="trades-title">Loja de trocas</h3>
+            <div class="points-form">
+                <input type="text" id="trade-desc-input" class="points-reason-input" placeholder="O que queres trocar? Ex: noite de filme à escolha" maxlength="120" />
+                <input type="number" id="trade-cost-input" class="points-amount-input" placeholder="Custo" min="1" max="999" />
+                <button type="button" id="trade-propose-btn" class="booking-propose-btn">Propor</button>
+            </div>
+            <p id="trade-error" class="booking-error"></p>
+            <div id="trades-list" class="booking-list trades-list"></div>
+        </div>
+
+        <p class="booking-hint" id="points-sync-hint"></p>
+    </div>
+
+    </section>
+
+    <!-- ================= VINIS ================= -->
+    <section class="painel" id="vinis" role="tabpanel" aria-labelledby="tab-vinis" hidden>
+    <div id="vinyl-section" class="vinyl-section">
+        <h2 class="vinyl-title">Os nossos vinis</h2>
+        <p class="vinyl-subtitle">Um disco por mês: uma foto, uma mensagem, e uma música se quiserem.</p>
+
+        <!-- Só aparece em modo de teste, sem login real (sem Supabase configurado) -->
+        <div id="vinyl-user-picker" class="booking-user-picker" hidden>
+            <span>A agir como:</span>
+            <button type="button" data-user="maria">Maria</button>
+            <button type="button" data-user="ivan">Ivan</button>
+        </div>
+
+        <div id="vinyl-grid" class="vinyl-grid"></div>
+
+        <button type="button" id="vinyl-open-form-btn" class="mood-push-btn">Criar vinil</button>
+
+        <div id="vinyl-form" class="vinyl-form vinyl-form-collapsed">
+            <label class="vinyl-field-label">Mês
+                <input type="month" id="vinyl-month-input" class="vinyl-month-input" />
+            </label>
+            <label class="vinyl-field-label">Foto (obrigatória)
+                <input type="file" id="vinyl-photo-input" accept="image/*" />
+            </label>
+            <label class="vinyl-field-label">Música (opcional)
+                <input type="file" id="vinyl-audio-input" accept="audio/*" />
+            </label>
+            <textarea id="vinyl-message-input" class="notes-text-input" placeholder="Escreve a mensagem deste vinil..." maxlength="300" rows="2"></textarea>
+            <div class="vinyl-form-actions">
+                <button type="button" id="vinyl-add-btn" class="booking-propose-btn">Guardar</button>
+                <button type="button" id="vinyl-cancel-btn" class="board-action-btn">Cancelar</button>
+            </div>
+        </div>
+        <p id="vinyl-error" class="booking-error"></p>
+
+        <p class="booking-hint" id="vinyl-sync-hint"></p>
+    </div>
+    </section>
+  </main>
+
+    <!-- Galeria de fotos (abre ao premir 3s na foto) -->
+    <div id="photo-gallery-modal" class="photo-gallery-modal hidden" aria-hidden="true">
+        <div class="photo-gallery-overlay"></div>
+        <div class="photo-gallery-content">
+            <button id="close-photo-gallery-btn" class="close-quiz-btn" aria-label="Fechar galeria">×</button>
+            <h2 class="photo-gallery-title">Galeria de fotos</h2>
+            <div id="photo-gallery-grid" class="photo-gallery-grid"></div>
+            <input type="file" id="photo-file-input" accept="image/*" hidden />
+        </div>
+    </div>
+    
+        <!-- Foto do estado em tamanho grande, aberta ao tocar na miniatura -->
+    <div id="mood-photo-lightbox" class="mood-photo-lightbox hidden" aria-hidden="true">
+        <div class="mood-photo-lightbox-overlay"></div>
+        <div class="mood-photo-lightbox-content">
+            <button type="button" id="close-mood-photo-lightbox-btn" class="close-quiz-btn" aria-label="Fechar">×</button>
+            <img id="mood-photo-lightbox-img" alt="Foto do estado" />
+        </div>
+    </div>
+
+  <!-- Inserir overlay/sequence antes do container das páginas de amor -->
+  <div id="love-sequence-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Sequência de amor">
+    <div class="overlay-content">
+      <div id="seq-text" class="seq-text" aria-live="polite"></div>
+      <div id="seq-extra" style="margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <!-- Páginas de amor integradas -->
+  <div id="love-pages-container" class="love-pages-hidden" aria-hidden="true">
+    <div class="notebook-container" role="region" aria-label="Caderno de mensagens">
+      <div class="notebook-page" role="document">
+        <div class="lined-paper">
+          <button class="close-btn" onclick="closeLovePages()" aria-label="Fechar páginas">×</button>
+          <div class="holes" aria-hidden="true">
+            <div class="hole"></div>
+            <div class="hole"></div>
+          </div>
+          <div class="content" id="page-content" role="article" aria-live="polite" tabindex="0">
+            <div style="text-align:center;color:#777;">Carrega em "Amo-te Muito..." para ver as páginas</div>
+            <!-- Conteúdo será preenchido dinamicamente -->
+          </div>
+        </div>
+      </div>
+      <div class="navigation" role="navigation" aria-label="Navegação de páginas">
+        <button onclick="previousPage()" class="nav-btn" id="prev-btn" aria-label="Página anterior" tabindex="0">← Anterior</button>
+        <div class="page-counter" id="page-counter" aria-live="polite">1/6</div>
+        <button onclick="nextPage()" class="nav-btn" id="next-btn" aria-label="Próxima página" tabindex="0">Próxima →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de baixo: separadores e, ao centro, o contador do pintainho (ver ducks.js) -->
+  <nav class="barra" aria-label="Secções">
+    <div class="barra-lista" role="tablist">
+      <button type="button" role="tab" id="tab-nos" data-painel="nos" aria-controls="nos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15.2 4 9.4A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 8 2.6C20 15.2 12 20 12 20Z"/></svg>Nós</button>
+      <button type="button" role="tab" id="tab-hoje" data-painel="hoje" aria-controls="hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v11l-5 5H5Z"/><path d="M14 20v-5h5M9 9h6M9 12.5h3"/></svg>Hoje</button>
+      <button type="button" role="tab" id="tab-planos" data-painel="planos" aria-controls="planos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4ZM4 10.5h16M8.5 3.5V8M15.5 3.5V8"/></svg>Planos</button>
+      <button type="button" role="tab" id="tab-vinis" data-painel="vinis" aria-controls="vinis"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/></svg>Vinis</button>
+    </div>
+    <div id="duck-counter" class="duck-counter" role="button" aria-label="Contador do pintainho" tabindex="0">
+      <span class="duck-emoji" aria-hidden="true">🐥</span>
+      <span id="duck-count" class="duck-count">0</span>
+    </div>
+  </nav>
+
+  <!-- Supabase (base de dados partilhada) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="supabase-config.js"></script>
+  <script defer src="push-config.js"></script>
+  <script defer src="supabase-client.js"></script>
+  <script defer src="auth.js"></script>
+
+  <script defer src="script.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="proposal.js"></script>
+  <script defer src="board.js"></script>
+  <script defer src="ducks.js"></script>
+  <script defer src="dates.js"></script>
+  <script defer src="booking.js"></script>
+  <script defer src="photos.js"></script>
+  <script defer src="points.js"></script>
+  <script defer src="notes.js"></script>
+  <script defer src="mood.js"></script>
+  <script defer src="gift.js"></script>
+  <script defer src="vinyl.js"></script>
+  <script defer src="extra.js"></script>
+  <script defer src="um-ano/conteudo.js"></script>
+  <script defer src="laco.js"></script>
+
+</body>
+</html>
