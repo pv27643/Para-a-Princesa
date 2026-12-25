@@ -101,7 +101,7 @@
   </div>
 
   <noscript><div style="background:#fff3f7;border:2px solid #ff6f91;padding:10px;border-radius:8px;max-width:400px;margin:10px auto;font-family:Arial,sans-serif;">Este site funciona melhor com JavaScript ativo ❤️</div></noscript>
-    <!-- O laço: um só desenho, usado no embrulho e na fotografia -->
+    <!-- O laço: o da fotografia -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <linearGradient id="cetim" x1="0" y1="0" x2="1" y2="1">
@@ -135,21 +135,13 @@
     </symbol>
   </svg>
 
-  <!-- O embrulho: no dia 26 é preciso puxar o laço para entrar -->
-  <div id="embrulho" class="embrulho" hidden>
-    <div class="papel papel-e"></div><div class="papel papel-d"></div>
-    <div class="fita fita-v"></div><div class="fita fita-h"></div>
-    <button type="button" id="puxar" class="embrulho-laco" aria-label="Puxar o laço e abrir">
-      <svg viewBox="0 0 240 190" aria-hidden="true">
-        <g class="p-e"><use href="#laco-ponta" width="240" height="190"/></g>
-        <g class="p-d"><use href="#laco-ponta" width="240" height="190" transform="matrix(-1 0 0 1 240 0)"/></g>
-        <g class="a-e"><use href="#laco-asa" width="240" height="190"/></g>
-        <g class="a-d"><use href="#laco-asa" width="240" height="190" transform="matrix(-1 0 0 1 240 0)"/></g>
-        <g class="no"><use href="#laco-no" width="240" height="190"/></g>
-      </svg>
-    </button>
-    <div class="etiqueta"><strong>Para a Princesa</strong><span>Puxa o laço</span></div>
+  <!-- A rosa: no dia 26 é preciso manter o dedo no ecrã até ela abrir -->
+  <div id="abertura" class="abertura-rosa" role="dialog" aria-modal="true" aria-label="Um ano" hidden>
+    <div id="rosa-caixa" aria-hidden="true"></div>
+    <strong class="ar-titulo">Um ano</strong>
+    <button type="button" id="segurar"><span>Mantém o dedo aqui</span></button>
   </div>
+  <div id="petalas" aria-hidden="true"></div>
 
   <main>
     <!-- ================= NÓS ================= -->
@@ -181,7 +173,7 @@
       <section class="porta-fechada so-ano" aria-labelledby="porta-titulo">
         <div class="porta-desenho" aria-hidden="true"><i></i><i></i></div>
         <h2 id="porta-titulo">Esta porta só abre com bilhete</h2>
-        <p>O teu está a caminho.</p>
+        <p id="porta-txt">O teu está a caminho.</p>
         <a class="btn btn-porta" id="porta-link" href="bilhete.html">Já tenho bilhete</a>
       </section>
 
@@ -259,7 +251,7 @@
 
       <section class="digital-gift">
         <div id="digital-gift-btn" class="digital-gift-title clickable-title" role="button" tabindex="0">Amo-te Muito Marta/Maria❤️</div>
-        <button type="button" id="embrulhar" class="link so-ano">Embrulhar outra vez</button>
+        <button type="button" id="rever-rosa" class="link so-ano">Ver a rosa outra vez</button>
       </section>
     </section>
 
@@ -601,6 +593,7 @@
   <script defer src="vinyl.js"></script>
   <script defer src="extra.js"></script>
   <script defer src="um-ano/conteudo.js"></script>
+  <script defer src="rosa.js"></script>
   <script defer src="laco.js"></script>
 
 </body>

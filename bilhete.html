@@ -13,15 +13,27 @@
 <canvas id="cena" aria-hidden="true"></canvas>
 
 <div id="porta" class="porta">
-  <div class="folha folha-e"></div><div class="folha folha-d"></div>
+  <div class="entrada" aria-hidden="true">
+    <div class="parede"></div>
+    <div class="clarao"></div>
+    <div class="vao"><div class="luz"></div><div class="folha folha-e"><i></i></div><div class="folha folha-d"><i></i></div></div>
+  </div>
   <form id="bilheteira" class="bilheteira" novalidate>
     <h1>Só com bilhete</h1>
-    <p id="bilhete-txt">Aponta a câmara ao código do teu bilhete ou escreve-o aqui.</p>
-    <input id="codigo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-label="Código do bilhete">
-    <button type="submit">Entrar</button>
+    <p id="bilhete-txt">Mostra o teu bilhete à câmara ou escreve o código.</p>
+    <button type="button" id="ler">Ler o bilhete</button>
+    <input id="codigo" type="text" placeholder="Código" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" aria-label="Código do bilhete">
+    <button type="button" class="segundo">Entrar com o código</button>
     <p id="bilhete-erro" role="alert"></p>
-    <a href="um-ano.html">Voltar ao site</a>
+    <a href="um-ano.html">Voltar</a>
   </form>
+</div>
+
+<div id="leitor" class="leitor" role="dialog" aria-modal="true" aria-label="Ler o bilhete" hidden>
+  <video id="leitor-video" playsinline muted autoplay></video>
+  <div class="mira" aria-hidden="true"></div>
+  <p id="leitor-txt" role="status">Aponta ao código do bilhete</p>
+  <button type="button" id="leitor-fechar">Fechar</button>
 </div>
 
 <div id="guia" class="guia" hidden>

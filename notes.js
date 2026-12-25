@@ -151,6 +151,7 @@
     const RENOVADO = 'Renovado por mais um ano.';
     let aAfixar = false;
     async function afixarRenovacao() {
+        if (notes.some((n) => n.author === 'maria' && String(n.text).startsWith(RENOVADO))) window.dispatchEvent(new CustomEvent('love:renovado'));
         if (window.ENSAIO && !window.ENSAIO_MURAL) return;
         let quando = null;
         try {

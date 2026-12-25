@@ -9,21 +9,35 @@ button { font: 600 1.0625rem/1 Onest, system-ui, sans-serif; cursor: pointer; }
 :focus-visible { outline: 3px solid #ffd84a; outline-offset: 3px; }
 
 .porta { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; overflow: hidden; }
-.folha { position: absolute; top: 0; bottom: 0; width: 50%; background:
-  linear-gradient(#d9ae55, #a9782a) no-repeat var(--px) 52% / 10px 120px,
-  linear-gradient(90deg, rgba(0,0,0,.45), transparent 12% 88%, rgba(0,0,0,.45)),
-  repeating-linear-gradient(#0000 0 calc(33.3% - 34px), #3d0b18 calc(33.3% - 34px) calc(33.3% - 30px), #8c2038 calc(33.3% - 30px) calc(33.3% - 28px), #0000 calc(33.3% - 28px) 33.3%), #6d0f22;
-  transition: transform 1.6s cubic-bezier(.7, 0, .2, 1); }
-.folha-e { --px: calc(100% - 14px); left: 0; transform-origin: left; border-right: 1px solid #1d040b; }
-.folha-d { --px: 14px; right: 0; transform-origin: right; border-left: 1px solid #1d040b; }
-.porta { perspective: 1100px; }
-.aberta .folha-e { transform: rotateY(-100deg); }
-.aberta .folha-d { transform: rotateY(100deg); }
+/* a parede tem um buraco em arco (recortado em museu.js) e por ele vê-se o museu verdadeiro */
+.entrada { --w: min(64vw, 33vh); --h: min(86vw, 44vh); --y: 26vh; position: absolute; inset: 0; transform-origin: 50% calc(var(--y) + var(--h) * .56); }
+.parede { position: absolute; inset: 0; background: linear-gradient(#c4102f calc(var(--y) + var(--h) - 16px), #a50d27 0 calc(var(--y) + var(--h)), #43081a 0, #6d0f22); }
+.vao { position: absolute; left: 50%; top: var(--y); width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); overflow: hidden; border: 9px solid #d9ae55; border-bottom: 0; border-radius: 50vw 50vw 0 0; perspective: 900px; box-shadow: 0 0 0 1px rgba(67, 8, 26, .3); }
+.folha { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(#7d1229, #560b1c); box-shadow: inset 0 0 0 1px #35060f; }
+.folha::before { content: ''; position: absolute; inset: 27% 12px 9%; border: 2px solid #9c2a42; }
+.folha::after { content: ''; position: absolute; inset: 0; background: #16040a; opacity: 0; } /* escurece ao virar */
+.folha i { position: absolute; top: 52%; width: 9px; height: 34px; border-radius: 5px; background: #e9c265; }
+.folha-e { left: 0; transform-origin: left; } .folha-e i { right: 4px; }
+.folha-d { right: 0; transform-origin: right; } .folha-d i { left: 4px; }
+.luz { position: absolute; inset: 0; background: radial-gradient(circle at 50% 62%, #fff3cf, #f3c76a 45%, #a8641f); opacity: 1; }
+.clarao { position: absolute; left: 50%; top: calc(var(--y) + var(--h)); width: calc(var(--w) * 2.6); height: 26vh; margin-left: calc(var(--w) * -1.3); background: linear-gradient(rgba(255, 224, 150, .75), transparent); clip-path: polygon(31% 0, 69% 0, 100% 100%, 0 100%); opacity: 0; }
+.aberta .folha-e { animation: abre-e 1.7s .4s cubic-bezier(.55, 0, .2, 1) forwards; }
+.aberta .folha-d { animation: abre-d 1.7s .4s cubic-bezier(.55, 0, .2, 1) forwards; }
+.aberta .folha::after { animation: escurece 1.7s .4s forwards; }
+.aberta .luz { animation: apaga 1.3s 1.15s ease-out forwards; }
+.aberta .clarao { animation: acende 1s .7s ease-out forwards; }
+.aberta .entrada { animation: atravessa 1.9s 1.5s cubic-bezier(.55, 0, .85, .55) forwards; }
+@keyframes abre-e { 0% { transform: none; } 9% { transform: rotateY(4deg); } 16% { transform: rotateY(3deg); } to { transform: rotateY(97deg); } }
+@keyframes abre-d { 0% { transform: none; } 9% { transform: rotateY(-4deg); } 16% { transform: rotateY(-3deg); } to { transform: rotateY(-97deg); } }
+@keyframes escurece { to { opacity: .55; } }
+@keyframes apaga { to { opacity: 0; } }
+@keyframes acende { to { opacity: 1; } }
+@keyframes atravessa { 88% { opacity: 1; } to { transform: scale(7); opacity: 0; } }
 .bilheteira { position: relative; width: min(100%, 340px); padding: 28px 24px 18px; background: #fff; text-align: center; box-shadow: 0 20px 44px rgba(0, 0, 0, .5); transition: opacity .35s; }
 .aberta .bilheteira { opacity: 0; pointer-events: none; }
 h1 { margin: 0 0 8px; font: 400 2.1rem/1.05 Caprasimo, Georgia, serif; color: #c4102f; }
 .bilheteira p { margin: 0; }
-.bilheteira input { width: 100%; height: 56px; margin: 18px 0 10px; border: 2px solid #c4102f; border-radius: 10px; text-align: center; font: 600 1.4rem/1 Onest, sans-serif; letter-spacing: .18em; color: #43081a; }
+.bilheteira input { width: 100%; height: 56px; margin: 18px 0 10px; border: 2px solid #c4102f; border-radius: 10px; text-align: center; font: 600 1.3rem/1 Onest, sans-serif; letter-spacing: .06em; color: #43081a; }
 .bilheteira button { width: 100%; height: 52px; border: 0; border-radius: 12px; background: #c4102f; color: #fff; }
 #bilhete-erro { min-height: 1.5em; margin-top: 8px; font-weight: 600; color: #a80f29; }
 .bilheteira a { display: inline-block; padding: 10px; color: #7a4553; }
@@ -41,3 +55,16 @@ h1 { margin: 0 0 8px; font: 400 2.1rem/1.05 Caprasimo, Georgia, serif; color: #c
 #depois { flex: 1; }
 #antes:disabled { opacity: .45; }
 .legenda span { display: block; font-size: .8125rem; font-weight: 600; }
+
+/* ---------- leitor do bilhete ---------- */
+.bilheteira #ler { margin-top: 18px; }
+.bilheteira .segundo { background: #fff; color: #c4102f; border: 2px solid #c4102f; }
+.com-codigo .segundo { background: #c4102f; color: #fff; }
+.com-codigo #ler { background: #fff; color: #c4102f; border: 2px solid #c4102f; }
+.bilheteira input::placeholder { color: #7a4553; letter-spacing: 0; font-weight: 400; font-size: 1.1rem; }
+.leitor { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #16040a; color: #fff; text-align: center; }
+.leitor[hidden] { display: none; }
+.leitor video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mira { position: absolute; left: 50%; top: 44%; width: min(68vw, 300px); aspect-ratio: 1; translate: -50% -50%; border: 6px solid #e9c265; border-radius: 18px; box-shadow: 0 0 0 200vmax rgba(22, 4, 10, .55); }
+.leitor p { position: absolute; inset: auto 24px max(17svh, 120px); margin: 0; font-size: 1.15rem; font-weight: 600; }
+.leitor button { position: absolute; left: 50%; bottom: max(6svh, 34px); translate: -50% 0; min-width: 150px; height: 52px; border: 0; border-radius: 12px; background: #fff; color: #c4102f; font: inherit; font-weight: 600; }

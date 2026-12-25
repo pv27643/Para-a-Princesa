@@ -1,4 +1,4 @@
-// Separadores, embrulho de presente e a secção do primeiro ano.
+// Separadores, a rosa da entrada e a secção do primeiro ano.
 (function () {
   const $ = (s) => document.querySelector(s);
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,51 +69,109 @@
   };
   if (guarda.ler('anoRenovado')) aceitar(false);
 
-  // ---------- embrulho ----------
-  const caixa = $('#embrulho'), laco = $('#puxar');
-  let y0 = null, p = 0, aAbrir = false;
-  const por = (v) => { p = v; caixa.style.setProperty('--p', v); };
-  function embrulhar() {
-    aAbrir = false; por(0);
-    caixa.className = 'embrulho';
-    caixa.hidden = false;
+  // ---------- a porta ----------
+  // No dia 26, a seguir à rosa só há a porta: o site abre depois de ela entrar no museu com o bilhete.
+  // O Ivan não fica trancado e, a partir de dia 27, a porta deixa de trancar.
+  const raiz = document.documentElement;
+  let temBilhete = !!guarda.ler('museuBilhete') || (window.ENSAIO && vemDoMuseu);
+  function trancar() {
+    const deve = !temBilhete && new Date() < new Date(2026, 11, 27) && (window.ENSAIO || guarda.ler('loveSiteUser:v1') !== 'ivan');
+    raiz.classList.toggle('trancado', deve);
+    if (deve) scrollTo(0, 0);
+    return deve;
+  }
+  function comBilhete() {
+    temBilhete = true;
+    raiz.classList.remove('trancado');
+    $('#porta-titulo').textContent = 'O nosso museu';
+    $('#porta-txt').textContent = 'Já tens bilhete. Volta quando quiseres.';
+    $('#porta-link').textContent = 'Entrar no museu';
+  }
+  if (temBilhete) comBilhete();
+  // se ela já renovou noutro telemóvel ou navegador, aqui também abre
+  window.addEventListener('love:renovado', comBilhete);
+  window.addEventListener('love:auth-ready', () => { if (raiz.classList.contains('trancado')) trancar(); });
+  window.addEventListener('pageshow', () => { if (!temBilhete && guarda.ler('museuBilhete')) { comBilhete(); irARenovacao(); } });
+
+  // ---------- rosa ----------
+  const caixa = $('#abertura'), botao = $('#segurar'), texto = $('#segurar span');
+  const DURA = calmo ? 700 : 2600;
+  let rosa = null, ligada = false, inicio = 0, valor = 0, perto = 0, saida = 0, tentativas = 0, antes = 0;
+  function comThree(ok) {
+    if (window.THREE) return ok();
+    const s = document.createElement('script');
+    s.src = 'museu/three.min.js'; s.onload = ok;
+    document.head.append(s);
+  }
+  function mostrarRosa() {
+    valor = perto = saida = inicio = tentativas = 0;
+    caixa.className = 'abertura-rosa'; caixa.style.setProperty('--p', 0);
+    texto.textContent = 'Mantém o dedo aqui';
+    caixa.hidden = false; ligada = true;
     document.documentElement.classList.add('preso');
+    comThree(() => {
+      if (!ligada || rosa) return;
+      try { rosa = window.criarRosa($('#rosa-caixa'), calmo); $('#rosa-caixa').classList.add('pronta'); }
+      catch (e) { console.warn('Sem WebGL, o site abre sem a rosa.', e); }
+    });
+    antes = performance.now();
+    requestAnimationFrame(ciclo);
   }
-  function desembrulhar() {
-    if (aAbrir) return;
-    aAbrir = true;
-    caixa.classList.remove('a-puxar');
-    por(1);
-    caixa.classList.add('solto');
-    guarda.por('lacoAberto');
-    if (vemDoMuseu) irARenovacao(); else scrollTo(0, 0);
-    setTimeout(() => caixa.classList.add('aberto'), calmo ? 0 : 520);
-    setTimeout(() => { caixa.hidden = true; document.documentElement.classList.remove('preso'); }, calmo ? 250 : 1750);
+  function ciclo(t) {
+    if (!ligada) return;
+    const dt = Math.min(60, Math.max(0, t - antes)); antes = t;
+    if (saida) perto = Math.min(1, (t - saida) / (calmo ? 1 : 1700));
+    else if (inicio) { valor = Math.min(1, valor + dt / DURA); if (valor >= 1) florir(); }
+    else valor = Math.max(0, valor - dt / 900); // largou cedo: volta a fechar devagar
+    caixa.style.setProperty('--p', valor);
+    const suave = valor * valor * (3 - 2 * valor);
+    if (rosa) rosa.desenhar(suave, perto * perto, inicio && !saida && !calmo ? Math.sin(t / 28) * .012 * valor : 0, t);
+    requestAnimationFrame(ciclo);
   }
-  laco.addEventListener('pointerdown', (e) => {
-    if (aAbrir) return;
-    y0 = [e.clientX, e.clientY];
-    caixa.classList.add('a-puxar');
-    try { laco.setPointerCapture(e.pointerId); } catch (_) {}
-  });
-  laco.addEventListener('pointermove', (e) => {
-    if (!y0 || aAbrir) return;
-    por(Math.min(1, Math.hypot(e.clientX - y0[0], e.clientY - y0[1]) / 170));
-    if (p >= 1) { y0 = null; desembrulhar(); }
+  function florir() {
+    if (saida || !ligada) return;
+    valor = 1; inicio = 0; saida = performance.now();
+    guarda.por('rosaAberta');
+    caixa.classList.add('florida');
+    try { navigator.vibrate && navigator.vibrate(30); } catch (_) {}
+    if (!trancar()) { if (vemDoMuseu) irARenovacao(); else scrollTo(0, 0); }
+    chuva(26);
+    setTimeout(() => caixa.classList.add('a-sair'), calmo ? 0 : 900);
+    setTimeout(() => {
+      ligada = false; caixa.hidden = true;
+      document.documentElement.classList.remove('preso');
+      if (rosa) { rosa.fechar(); rosa = null; $('#rosa-caixa').classList.remove('pronta'); }
+    }, calmo ? 250 : 1950);
+  }
+  function chuva(q) {
+    if (calmo) return;
+    for (let i = 0; i < q; i++) {
+      const el = document.createElement('i');
+      el.style.cssText = `left:${Math.random() * 100}%;--t:${3.5 + Math.random() * 3.5}s;--d:${Math.random() * 1.6}s;--x:${Math.random() * 160 - 80}px;--r:${Math.random() * 720 - 360}deg`;
+      el.onanimationend = () => el.remove();
+      $('#petalas').append(el);
+    }
+  }
+  // pode segurar em qualquer sítio do ecrã, não só no botão
+  caixa.addEventListener('pointerdown', (e) => {
+    if (saida) return;
+    e.preventDefault();
+    try { caixa.setPointerCapture(e.pointerId); } catch (_) {}
+    inicio = 1; texto.textContent = 'Não largues';
   });
   function larga() {
-    if (!y0 || aAbrir) return;
-    y0 = null;
-    caixa.classList.remove('a-puxar');
-    // um toque simples também abre; um puxão a meio volta a apertar
-    if (p < .06 || p > .5) desembrulhar(); else por(0);
+    if (!inicio || saida) return;
+    inicio = 0;
+    if (++tentativas >= 4) return florir(); // quem não conseguir segurar também entra
+    texto.textContent = 'Mais um bocadinho, sem largar';
   }
-  laco.addEventListener('pointerup', larga);
-  laco.addEventListener('pointercancel', () => { y0 = null; if (!aAbrir) { caixa.classList.remove('a-puxar'); por(0); } });
-  laco.addEventListener('contextmenu', (e) => e.preventDefault());
-  laco.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); desembrulhar(); } });
-  $('#embrulhar').onclick = embrulhar;
-  if (!guarda.ler('lacoAberto')) { abrir('nos', true); embrulhar(); }
+  caixa.addEventListener('pointerup', larga);
+  caixa.addEventListener('pointercancel', larga);
+  caixa.addEventListener('contextmenu', (e) => e.preventDefault());
+  botao.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); florir(); } });
+  $('#rever-rosa').onclick = mostrarRosa;
+  if (!guarda.ler('rosaAberta')) { abrir('nos', true); mostrarRosa(); }
+  else if (trancar()) { /* só a porta */ }
   else if (vemDoMuseu) { irARenovacao(); window.addEventListener('load', irARenovacao, { once: true }); }
 
   // ---------- envelope de 14 de fevereiro ----------

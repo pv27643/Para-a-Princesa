@@ -1,7 +1,8 @@
 (function () {
   const $ = (s) => document.querySelector(s);
   const q = new URLSearchParams(location.search);
-  const CODIGO = 'LACO2612';            // o mesmo que está no QR do museu impresso
+  const CODIGO = 'LACO2612';            // o que está no QR do museu impresso
+  const PASSE = 'NAOSEI2612';           // o que se escreve à mão
   const ensaio = q.has('ensaio');
   const abertoHoje = ensaio || new Date() >= new Date(2026, 11, 26);
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -214,21 +215,81 @@
   function entrar() {
     guarda.por();
     history.replaceState(null, '', location.pathname + (ensaio ? '?ensaio' : ''));
+    if (document.activeElement) document.activeElement.blur();
     $('#porta').classList.add('aberta');
-    setTimeout(() => { $('#guia').hidden = false; $('#sair').hidden = false; ir(0); }, calmo ? 0 : 1100);
-    setTimeout(() => { $('#porta').hidden = true; }, calmo ? 0 : 1700);
+    // as portas abrem, atravessa-se o arco e só depois se vai ao primeiro quadro
+    const anda = () => { de = { p: pos.clone(), o: olhar.clone(), ap: new THREE.Vector3(0, 1.7, .4), ao: new THREE.Vector3(0, 1.75, -6), corredor: false }; dur = 2000; t0 = performance.now(); };
+    if (!calmo) setTimeout(anda, 1500);
+    setTimeout(() => { $('#guia').hidden = false; $('#sair').hidden = false; ir(0); }, calmo ? 0 : 3300);
+    setTimeout(() => { $('#porta').hidden = true; }, calmo ? 0 : 3450);
   }
-  const limpa = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // recorta o arco da porta na parede
+  function recortar() {
+    const v = document.querySelector('.vao'); if (!v || !v.offsetWidth) return;
+    const w = v.offsetWidth, h = v.offsetHeight, x = v.offsetLeft, y = v.offsetTop, m = 3, W = innerWidth, H = innerHeight, q = (w - 2 * m) / 2;
+    const p = `path(evenodd, "M0 0H${W}V${H}H0Z M${x + m} ${y + h}V${y + m + q}A${q} ${q} 0 0 1 ${x + w - m} ${y + m + q}V${y + h}Z")`;
+    const s = document.querySelector('.parede').style; s.webkitClipPath = p; s.clipPath = p;
+  }
+  addEventListener('resize', recortar); recortar();
+  const limpa = (s) => (s || '').normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!abertoHoje) {
     $('#bilhete-txt').textContent = 'Ainda está fechado. Abre a 26 de dezembro.';
-    $('#codigo').hidden = true; $('#bilheteira button').hidden = true;
+    $('#codigo').hidden = true; document.querySelectorAll('#bilheteira button').forEach((b) => { b.hidden = true; });
     document.querySelector('.bilheteira a').href = './';
   }
-  $('#bilheteira').onsubmit = (e) => {
-    e.preventDefault();
-    if (!abertoHoje) return;
-    if (limpa($('#codigo').value) === CODIGO) entrar();
-    else $('#bilhete-erro').textContent = 'Este código não abre a porta. Vê no teu bilhete.';
+  function tentar() {
+    if (!abertoHoje || $('#porta').classList.contains('aberta')) return;
+    if ([CODIGO, PASSE].includes(limpa($('#codigo').value))) entrar();
+    else $('#bilhete-erro').textContent = $('#codigo').value.trim() ? 'Este código não abre a porta. Experimenta ler o bilhete.' : 'Escreve primeiro o código.';
+  }
+  // sem depender do envio do formulário, que alguns navegadores embutidos bloqueiam
+  $('#bilheteira').onsubmit = (e) => { e.preventDefault(); tentar(); };
+  document.querySelector('.segundo').onclick = tentar;
+  $('#codigo').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); tentar(); } };
+  // com código escrito, é o botão de entrar que fica a vermelho
+  $('#codigo').oninput = () => { $('#bilheteira').classList.toggle('com-codigo', !!$('#codigo').value.trim()); $('#bilhete-erro').textContent = ''; };
+
+  // ---------- ler o bilhete com a câmara, sem sair do site ----------
+  let fluxo = null;
+  const bom = (t) => { try { return limpa(new URL(t).searchParams.get('c')) === CODIGO; } catch (_) { return limpa(t) === CODIGO; } };
+  const comLeitor = () => new Promise((ok, erro) => {
+    if (window.jsQR) return ok();
+    const s = document.createElement('script'); s.src = 'museu/jsqr.min.js'; s.onload = ok; s.onerror = erro; document.head.append(s);
+  });
+  function fecharLeitor() {
+    if (fluxo) fluxo.getTracks().forEach((f) => f.stop());
+    fluxo = null; $('#leitor-video').srcObject = null; $('#leitor').hidden = true;
+  }
+  $('#leitor-fechar').onclick = () => { fecharLeitor(); $('#ler').focus(); };
+  addEventListener('pagehide', fecharLeitor);
+  $('#ler').onclick = async () => {
+    $('#bilhete-erro').textContent = '';
+    const v = $('#leitor-video');
+    try {
+      fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+      await comLeitor();
+      $('#leitor-txt').textContent = 'Aponta ao código do bilhete';
+      $('#leitor').hidden = false; v.srcObject = fluxo; await v.play();
+    } catch (e) {
+      fecharLeitor();
+      $('#bilhete-erro').textContent = e && e.name === 'NotAllowedError' ? 'Preciso que deixes usar a câmara. Também podes escrever o código.' : 'Não consegui abrir a câmara. Escreve o código.';
+      return;
+    }
+    const tela = document.createElement('canvas'), g = tela.getContext('2d', { willReadFrequently: true });
+    (function procura() {
+      if (!fluxo) return;
+      if (v.readyState >= 2 && v.videoWidth) {
+        const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+        tela.width = v.videoWidth * k; tela.height = v.videoHeight * k;
+        g.drawImage(v, 0, 0, tela.width, tela.height);
+        const lido = window.jsQR(g.getImageData(0, 0, tela.width, tela.height).data, tela.width, tela.height);
+        if (lido && lido.data) {
+          if (bom(lido.data)) { try { navigator.vibrate && navigator.vibrate(40); } catch (_) {} fecharLeitor(); entrar(); return; }
+          $('#leitor-txt').textContent = 'Esse código não é o do bilhete';
+        }
+      }
+      setTimeout(procura, 160);
+    })();
   };
 
   medir();
